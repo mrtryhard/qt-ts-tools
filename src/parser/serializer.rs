@@ -1,7 +1,7 @@
 use crate::parser::context_node::ContextNode;
-use crate::parser::location_node::LocationNode;
 use crate::parser::message_node::MessageNode;
 use crate::parser::numerus_form_node::NumerusFormNode;
+use crate::parser::relative_location::LocationFormatter;
 use crate::parser::translation_node::TranslationNode;
 use crate::parser::translation_type::TranslationType;
 use crate::parser::ts_node::TsNode;
@@ -86,8 +86,9 @@ fn serialize_ts<W: Write>(writer: &mut Writer<W>, node: &TsNode) -> Result<(), B
     writer.write_event(Event::Start(ts))?;
     newline(writer)?;
 
+    let mut location_formatter = LocationFormatter::new(node.relative_locations);
     for context in &node.contexts {
-        serialize_context(writer, context, level)?;
+        serialize_context(writer, context, &mut location_formatter, level)?;
     }
 
     // TODO: dependencies if needed
@@ -99,6 +100,7 @@ fn serialize_ts<W: Write>(writer: &mut Writer<W>, node: &TsNode) -> Result<(), B
 fn serialize_context<W: Write>(
     writer: &mut Writer<W>,
     node: &ContextNode,
+    location_formatter: &mut LocationFormatter,
     level: usize,
 ) -> Result<(), Box<dyn Error>> {
     let mut context = BytesStart::new("context");
@@ -115,7 +117,7 @@ fn serialize_context<W: Write>(
     write_string_event("comment", writer, &node.comment, level + 1)?;
 
     for message in &node.messages {
-        serialize_message(writer, message, level + 1)?;
+        serialize_message(writer, message, location_formatter, level + 1)?;
     }
 
     indent(writer, level)?;
@@ -127,6 +129,7 @@ fn serialize_context<W: Write>(
 fn serialize_message<W: Write>(
     writer: &mut Writer<W>,
     node: &MessageNode,
+    location_formatter: &mut LocationFormatter,
     level: usize,
 ) -> Result<(), Box<dyn Error>> {
     let mut message = BytesStart::new("message");
@@ -146,8 +149,10 @@ fn serialize_message<W: Write>(
         serialize_translation(writer, translation, level + 1)?;
     }
 
-    for location in &node.locations {
-        serialize_location(writer, location, level + 1)?;
+    location_formatter.start_message();
+    for (index, location) in node.locations.iter().enumerate() {
+        let (filename, line) = location_formatter.format(location, index == 0);
+        serialize_location(writer, filename, line, level + 1)?;
     }
 
     write_string_event("oldsource", writer, &node.old_source, level + 1)?;
@@ -208,16 +213,17 @@ fn write_string_event<W: Write>(
 
 fn serialize_location<W: Write>(
     writer: &mut Writer<W>,
-    node: &LocationNode,
+    filename: Option<&str>,
+    line: Option<String>,
     level: usize,
 ) -> Result<(), Box<dyn Error>> {
     indent(writer, level)?;
     let mut location = BytesStart::new("location");
-    if let Some(value) = &node.filename {
-        location.push_attribute(("filename", value.as_ref()));
+    if let Some(value) = filename {
+        location.push_attribute(("filename", value));
     }
-    if let Some(value) = node.line {
-        location.push_attribute(("line", value.to_string().as_ref()));
+    if let Some(value) = &line {
+        location.push_attribute(("line", value.as_ref()));
     }
     writer.write_event(Event::Empty(location))?;
     newline(writer)?;
@@ -312,6 +318,7 @@ mod tests {
     #[case::basic("basic.ts.xml")]
     #[case::embedded_tag("issue304_embedded_tag.ts.xml")]
     #[case::one_ctx_many_msg("one_ctx_many_msg.ts.xml")]
+    #[case::relative_locations("relative_locations.ts.xml")]
     #[case::many_ctx_many_msg("many_ctx_many_msgs_numerus.ts.xml")]
     fn test_serialization_should_be_symmetrical(#[case] basic: &str) {
         let expected_xml = std::fs::read_to_string(format!("test_data/serializer/{}", basic))

@@ -55,12 +55,18 @@ mod sort_test {
         serialize_to_string, test_file_content_as_string, test_file_content_bytes,
     };
     use crate::logging::initialize_logging;
+    use rstest::rstest;
 
-    #[test]
-    fn test_sort_ts_node() {
+    #[rstest]
+    #[case::absolute("example_sort.xml", "example_sort_sorted.xml")]
+    #[case::relative(
+        "example_sort_relative_locations.xml",
+        "example_sort_relative_locations_sorted.xml"
+    )]
+    fn test_sort_ts_node(#[case] input: &str, #[case] expected: &str) {
         initialize_logging();
-        let expected = test_file_content_as_string("example_sort_sorted.xml");
-        let input = test_file_content_bytes("example_sort.xml");
+        let expected = test_file_content_as_string(expected);
+        let input = test_file_content_bytes(input);
         let mut doc = TsParser::from_buffer(input).expect("Parsable");
 
         sort_document(&mut doc);

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="fr">
+    <context>
+        <name>Apple</name>
+        <message>
+            <source>apple</source>
+            <translation>pomme</translation>
+            <location filename="a.cpp" line="+7"/>
+            <location filename="z.cpp" line="+110"/>
+            <location line="+1"/>
+        </message>
+    </context>
+    <context>
+        <name>Zebra</name>
+        <message>
+            <source>z two</source>
+            <translation>z deux</translation>
+            <location filename="z.cpp" line="-101"/>
+        </message>
+        <message>
+            <source>z one</source>
+            <translation>z un</translation>
+            <location line="+10"/>
+            <location line="+5"/>
+        </message>
+    </context>
+</TS>
