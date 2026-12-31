@@ -79,11 +79,11 @@ impl Ord for MessageNode {
 
         // Counterintuitive, but we want to have locationless message at the end:
         // handle `None` differently from default.
-        if filename.is_none() && other_filename.is_some() {
-            Ordering::Greater
-        } else {
-            (filename, line).cmp(&(other_filename, other_line))
-        }
+        (filename.is_none(), filename, line).cmp(&(
+            other_filename.is_none(),
+            other_filename,
+            other_line,
+        ))
     }
 }
 
@@ -204,5 +204,27 @@ impl MessageNode {
             });
 
         Ok(node)
+    }
+}
+
+#[cfg(test)]
+mod test_message_node_ord {
+    use super::*;
+
+    #[test]
+    fn test_message_without_location_is_last() {
+        let without_location = MessageNode::default();
+        let with_location = MessageNode {
+            locations: vec![LocationNode {
+                filename: Some("file".to_string()),
+                line: Some(1),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+
+        assert_eq!(without_location.cmp(&with_location), Ordering::Greater);
+        assert_eq!(with_location.cmp(&without_location), Ordering::Less);
+        assert_eq!(without_location.cmp(&without_location), Ordering::Equal);
     }
 }

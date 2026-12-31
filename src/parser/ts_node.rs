@@ -1,6 +1,7 @@
 use crate::parser::context_node::ContextNode;
 use crate::parser::dependency_node::DependenciesNode;
 use crate::parser::parse_error::ParseError;
+use crate::parser::relative_location::resolve_locations;
 use log::{debug, warn};
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
@@ -14,6 +15,9 @@ pub struct TsNode {
     pub source_language: Option<String>,
     /// Language of this translation.
     pub language: Option<String>,
+    /// Whether the locations are written relatively to the previous ones (`line="+5"`).
+    /// The parsed locations are always absolute.
+    pub relative_locations: bool,
     /// Translations attached to a context
     pub contexts: Vec<ContextNode>, // Context[0..*] or message[0..*] TODO: support that.
     /// Catalogs dependencies
@@ -53,6 +57,7 @@ impl TsNode {
             ..Default::default()
         };
         node.assign_attributes(element);
+        resolve_locations(&mut node);
 
         Ok(node)
     }

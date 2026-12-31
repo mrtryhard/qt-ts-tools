@@ -11,6 +11,8 @@ pub struct LocationNode {
     pub filename: Option<String>,
     /// Line where the source of the translation message is located in the file.
     pub line: Option<i32>,
+    /// Whether `line` is still an offset (`+5`, `-3`). Always false once the document is parsed.
+    pub is_line_relative: bool,
 }
 
 impl LocationNode {
@@ -26,7 +28,10 @@ impl LocationNode {
             .flatten()
             .for_each(|a| match a.key.as_ref() {
                 "filename" => location_node.filename = Some(a.value.to_string().to_string()),
-                "line" => location_node.line = a.value.parse().ok(),
+                "line" => {
+                    location_node.line = a.value.parse().ok();
+                    location_node.is_line_relative = a.value.starts_with(['+', '-']);
+                }
                 _ => debug!("LocationNode: unknown attribute: {:?}", a.key),
             });
 
@@ -48,10 +53,6 @@ impl Ord for LocationNode {
         }
     }
 }
-
-// TODO: Review location ordering
-//       as location may have offset referencing previous
-//       file. You cannot just arrange the file in disorder.
 
 #[cfg(test)]
 mod test_location_node_ord {
@@ -75,11 +76,13 @@ mod test_location_node_ord {
         let left = LocationNode {
             filename: Some("file".to_string()),
             line: left_line,
+            ..Default::default()
         };
 
         let right = LocationNode {
             filename: Some("file".to_string()),
             line: right_line,
+            ..Default::default()
         };
         assert_eq!(left.cmp(&right), ordering);
     }
@@ -100,11 +103,13 @@ mod test_location_node_ord {
         let left = LocationNode {
             filename: left_name.map(|s| s.to_string()),
             line: None,
+            ..Default::default()
         };
 
         let right = LocationNode {
             filename: right_name.map(|s| s.to_string()),
             line: None,
+            ..Default::default()
         };
         assert_eq!(left.cmp(&right), ordering);
     }

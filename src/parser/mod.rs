@@ -10,6 +10,7 @@ pub mod dependency_node;
 pub mod location_node;
 pub mod message_node;
 pub mod numerus_form_node;
+mod relative_location;
 pub mod serializer;
 mod text_node;
 pub mod translation_node;

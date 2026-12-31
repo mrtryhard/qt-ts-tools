@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [1.x.y] unreleased
 
+### Fixed
+
+- Fixed an issue where relative locations would be assigned to the wrong file or line, most notably by `sort`. [#340](https://github.com/mrtryhard/qt-ts-tools/issues/340)
+- Fixed an issue where `sort` could panic when some messages have no location.
+
 ## [1.1.0] 2026-09-10
 This release is the [Twenty third milestone](https://github.com/mrtryhard/qt-ts-tools/milestone/23) milestone.
 It comes with important changes and fixes. This is a quality-of-life release. 
